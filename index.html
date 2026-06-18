@@ -1,0 +1,2081 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>차이니즈 마스터 - 성조와 퀴즈 중심의 중국어 단어 암기 서비스</title>
+  <meta name="description" content="HSK 1, 2급 단어를 중심으로 한자, 병음, 성조를 플래시 카드와 성조 퀴즈, 오답 노트를 통해 완벽하게 암기하도록 돕는 웹 서비스입니다.">
+  <!-- Google Fonts 로드 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Sans+SC:wght@400;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- CSS 스타일 내장 -->
+  <style>
+    /* ==========================================================================
+       차이니즈 마스터 (Chinese Master) 전용 CSS 스타일시트
+       기획: 고려대학교 중어중문학과 박예인
+       디자인 테마: 프리미엄 다크 모드 & 글래스모피즘 (Glassmorphism)
+       ========================================================================== */
+
+    /* 1. 디자인 시스템 토큰 정의 */
+    :root {
+      --font-primary: 'Outfit', 'Inter', 'Noto Sans KR', sans-serif;
+      --font-chinese: 'Noto Sans SC', sans-serif;
+      
+      /* 컬러 팔레트 */
+      --bg-dark: #090a0f;
+      --bg-card: rgba(255, 255, 255, 0.05);
+      --bg-card-hover: rgba(255, 255, 255, 0.08);
+      --border-light: rgba(255, 255, 255, 0.1);
+      --border-active: rgba(99, 102, 241, 0.4);
+      
+      --primary-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+      --secondary-gradient: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+      --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      --danger-gradient: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      --gold-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --text-accent: #818cf8;
+      
+      --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+      --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.35);
+      --shadow-success-glow: 0 0 20px rgba(16, 185, 129, 0.35);
+      --shadow-danger-glow: 0 0 20px rgba(239, 68, 68, 0.35);
+      
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+      --radius-pill: 9999px;
+      
+      --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* 2. 전역 스타일 초기화 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+      position: relative;
+      line-height: 1.6;
+    }
+
+    /* 3. 배경 장식 (오로라 글로우 효과) */
+    .bg-glow {
+      position: fixed;
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.15;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .bg-glow-1 {
+      background: #6366f1;
+      top: -10%;
+      left: -10%;
+    }
+
+    .bg-glow-2 {
+      background: #a855f7;
+      bottom: -10%;
+      right: -10%;
+    }
+
+    /* 4. 컨테이너 및 레이아웃 */
+    .app-container {
+      width: 100%;
+      max-width: 900px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 16px;
+      z-index: 1;
+    }
+
+    /* 헤더 영역 */
+    .app-header {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .logo:hover {
+      transform: scale(1.02);
+    }
+
+    .logo-emoji {
+      font-size: 28px;
+    }
+
+    .logo-title {
+      font-size: 22px;
+      font-weight: 700;
+      background: var(--primary-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .nav-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-btn.active {
+      color: var(--text-main);
+      background: var(--primary-gradient);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .badge {
+      background: var(--danger-gradient);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    /* 메인 뷰 제어 */
+    .app-main {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-view {
+      display: none; /* 기본적으로 비활성 뷰는 숨김 */
+      flex-direction: column;
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+
+    .app-view.active {
+      display: flex; /* 활성 뷰만 화면에 표시 */
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 세부 뷰 스타일링 */
+    .view-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .view-title {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .back-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      font-size: 14px;
+      transition: var(--transition-smooth);
+    }
+
+    .back-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--text-accent);
+    }
+
+    /* 웰컴 박스 (홈 화면) */
+    .welcome-box {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      text-align: center;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .welcome-box h2 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .welcome-box p {
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto;
+      font-size: 15px;
+    }
+
+    /* 급수 선택기 */
+    .level-selector-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .level-selector-container h3 {
+      font-size: 16px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .level-options {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .level-btn {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-light);
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 24px;
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      flex-grow: 1;
+      max-width: 150px;
+    }
+
+    .level-btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+    }
+
+    .level-btn.active {
+      background: var(--secondary-gradient);
+      border-color: transparent;
+      color: white;
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.3);
+    }
+
+    /* 메뉴 그리드 */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .menu-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .menu-card:hover {
+      transform: translateY(-4px);
+      background: var(--bg-card-hover);
+      border-color: var(--border-active);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .menu-icon {
+      font-size: 36px;
+      background: rgba(255, 255, 255, 0.05);
+      width: 70px;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-lg);
+      flex-shrink: 0;
+    }
+
+    .menu-info h3 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .menu-info p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* 단어장 뷰 스타일링 */
+    .search-bar-container {
+      margin-bottom: 20px;
+    }
+
+    .search-bar-container input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      font-size: 15px;
+      color: var(--text-main);
+      outline: none;
+      transition: var(--transition-smooth);
+    }
+
+    .search-bar-container input:focus {
+      border-color: var(--text-accent);
+      box-shadow: var(--shadow-glow);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .words-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 30px;
+    }
+
+    .word-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: var(--transition-smooth);
+    }
+
+    .word-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-active);
+    }
+
+    .word-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+
+    .word-level-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #a855f7;
+      background: rgba(168, 85, 247, 0.15);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+    }
+
+    .word-hanzi {
+      font-family: var(--font-chinese);
+      font-size: 26px;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 4px;
+    }
+
+    .word-pinyin-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .word-pinyin {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-accent);
+    }
+
+    .word-meaning {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* 스피커 발음 버튼 공통 */
+    .tts-icon-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      transition: var(--transition-smooth);
+    }
+
+    .tts-icon-btn:hover {
+      background: var(--primary-gradient);
+      border-color: transparent;
+      transform: scale(1.05);
+    }
+
+    /* 3D 플래시 카드 뷰 스타일링 */
+    .card-progress-bar {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: var(--radius-pill);
+      height: 6px;
+      width: 100%;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    .progress-inner {
+      height: 100%;
+      background: var(--primary-gradient);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .progress-text {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    /* 3D 회전 카드 씬 */
+    .flashcard-scene {
+      width: 100%;
+      max-width: 420px;
+      height: 280px;
+      margin: 0 auto 32px auto;
+      perspective: 1000px;
+      cursor: pointer;
+    }
+
+    .flashcard-3d {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* 뒤집힌 상태 클래스 */
+    .flashcard-3d.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-shadow: var(--shadow-lg);
+      padding: 24px;
+    }
+
+    .card-front {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .card-front::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      border-radius: var(--radius-xl);
+      border: 1px solid transparent;
+      background: var(--primary-gradient) border-box;
+      -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: destination-out;
+      mask-composite: exclude;
+      opacity: 0.3;
+    }
+
+    .card-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      position: absolute;
+      top: 24px;
+    }
+
+    .card-hanzi {
+      font-family: var(--font-chinese);
+      font-size: 64px;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-back {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(168, 85, 247, 0.05) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transform: rotateY(180deg);
+      border-color: rgba(99, 102, 241, 0.2);
+    }
+
+    .card-back-content {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .back-hanzi-small {
+      font-family: var(--font-chinese);
+      font-size: 32px;
+      font-weight: 700;
+      text-align: center;
+      color: white;
+    }
+
+    .back-divider {
+      height: 1px;
+      background: var(--border-light);
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .back-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.02);
+      padding: 8px 16px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-light);
+    }
+
+    .back-item .label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .back-item .value {
+      font-size: 18px;
+      font-weight: 600;
+      color: white;
+    }
+
+    .back-item .value.tone-digits {
+      color: #38bdf8;
+    }
+
+    .back-item .value.text-highlight {
+      color: #f472b6;
+    }
+
+    .card-back-content .tts-icon-btn {
+      font-size: 14px;
+      padding: 6px 12px;
+    }
+
+    /* 학습 작업 버튼 */
+    .study-actions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .action-btn {
+      flex-grow: 1;
+      max-width: 200px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 14px 0;
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-dont-know {
+      background: var(--danger-gradient);
+      color: white;
+    }
+
+    .btn-dont-know:hover {
+      box-shadow: var(--shadow-danger-glow);
+      transform: translateY(-2px);
+    }
+
+    .btn-know {
+      background: var(--success-gradient);
+      color: white;
+    }
+
+    .btn-know:hover {
+      box-shadow: var(--shadow-success-glow);
+      transform: translateY(-2px);
+    }
+
+    .navigation-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .nav-control-btn {
+      background: transparent;
+      border: 1px solid var(--border-light);
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .nav-control-btn:hover {
+      border-color: var(--text-muted);
+      color: var(--text-main);
+    }
+
+    /* 성조 퀴즈 뷰 스타일링 */
+    .quiz-setup {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      text-align: center;
+    }
+
+    .quiz-setup p {
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .setup-form {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      max-width: 320px;
+      margin: 0 auto;
+    }
+
+    .setup-form label {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .setup-form select {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border-light);
+      color: white;
+      padding: 12px;
+      border-radius: var(--radius-lg);
+      outline: none;
+      font-size: 15px;
+    }
+
+    .primary-btn {
+      background: var(--primary-gradient);
+      color: white;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 12px 28px;
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 25px rgba(99, 102, 241, 0.5);
+    }
+
+    .secondary-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 12px 28px;
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .secondary-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--text-accent);
+    }
+
+    .danger-btn {
+      background: var(--danger-gradient);
+      color: white;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 20px;
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .danger-btn:hover {
+      box-shadow: var(--shadow-danger-glow);
+      transform: translateY(-2px);
+    }
+
+    /* 퀴즈 진행 중 */
+    .quiz-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .quiz-stats .score-text {
+      font-size: 15px;
+      font-weight: 600;
+      color: #10b981;
+    }
+
+    .quiz-question-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      text-align: center;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .quiz-char {
+      font-family: var(--font-chinese);
+      font-size: 56px;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 12px;
+    }
+
+    .quiz-meaning-pinyin {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+
+    .quiz-meaning {
+      font-size: 15px;
+      color: var(--text-muted);
+    }
+
+    .quiz-pinyin {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-accent);
+    }
+
+    .quiz-question-card .tts-icon-btn {
+      font-size: 13px;
+      padding: 8px 16px;
+    }
+
+    .quiz-choices {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .choice-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 500;
+      padding: 16px;
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .choice-btn:hover:not([disabled]) {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--text-accent);
+      transform: translateY(-2px);
+    }
+
+    /* 버튼 답변 결과 클래스 */
+    .choice-btn.correct {
+      background: var(--success-gradient) !important;
+      border-color: transparent !important;
+      color: white !important;
+      box-shadow: var(--shadow-success-glow);
+    }
+
+    .choice-btn.incorrect {
+      background: var(--danger-gradient) !important;
+      border-color: transparent !important;
+      color: white !important;
+      box-shadow: var(--shadow-danger-glow);
+    }
+
+    /* 퀴즈 해설 창 */
+    .quiz-feedback-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .feedback-status {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .feedback-desc {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* 퀴즈 최종 결과창 */
+    .quiz-result {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 40px 32px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .result-emoji {
+      font-size: 64px;
+      margin-bottom: 16px;
+    }
+
+    .quiz-result h2 {
+      font-size: 26px;
+      margin-bottom: 24px;
+    }
+
+    .result-stats {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      margin-bottom: 24px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-num {
+      font-size: 32px;
+      font-weight: 700;
+      color: #a855f7;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .result-note {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .result-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* 오답 노트 뷰 스타일링 */
+    .wrong-stats-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .wrong-stats-bar p {
+      font-size: 15px;
+    }
+
+    .wrong-stats-bar strong {
+      color: #ef4444;
+      font-size: 18px;
+    }
+
+    .wrong-actions-top {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* 데이터 테이블 */
+    .table-container {
+      position: relative;
+      width: 100%;
+    }
+
+    .wrong-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      display: table;
+    }
+
+    /* 테이블 라운드 테두리 */
+    .wrong-table tr:first-child th:first-child { border-top-left-radius: var(--radius-lg); }
+    .wrong-table tr:first-child th:last-child { border-top-right-radius: var(--radius-lg); }
+    .wrong-table tr:last-child td:first-child { border-bottom-left-radius: var(--radius-lg); }
+    .wrong-table tr:last-child td:last-child { border-bottom-right-radius: var(--radius-lg); }
+
+    .wrong-table th {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .wrong-table td {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 14px;
+    }
+
+    .wrong-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .wrong-table tr:hover td {
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .wrong-table td .hanzi-col {
+      font-family: var(--font-chinese);
+      font-size: 20px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .wrong-table td .pinyin-col {
+      font-weight: 500;
+      color: var(--text-accent);
+    }
+
+    .wrong-table td .tone-badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    .delete-btn {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: var(--transition-smooth);
+    }
+
+    .delete-btn:hover {
+      background: var(--danger-gradient);
+      color: white;
+      border-color: transparent;
+    }
+
+    /* 빈 상태 */
+    .empty-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      text-align: center;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-light);
+      border-radius: var(--radius-xl);
+    }
+
+    .empty-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .empty-state h3 {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* 푸터 */
+    .app-footer {
+      text-align: center;
+      padding: 32px 0 16px 0;
+      border-top: 1px solid var(--border-light);
+      margin-top: 40px;
+    }
+
+    .app-footer p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 반응형 화면 설정 */
+    @media (max-width: 768px) {
+      .menu-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .words-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .app-header {
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px;
+      }
+      
+      .wrong-stats-bar {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+      }
+      
+      .wrong-actions-top {
+        flex-direction: column;
+      }
+      
+      .quiz-choices {
+        grid-template-columns: 1fr;
+      }
+      
+      .wrong-table th:nth-child(3),
+      .wrong-table td:nth-child(3) {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 배경 장식 -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="app-container">
+    <!-- 헤더 -->
+    <header class="app-header">
+      <div class="logo" id="btn-logo-home">
+        <span class="logo-emoji">🇨🇳</span>
+        <h1 class="logo-title">차이니즈 마스터</h1>
+      </div>
+      <nav class="nav-links">
+        <button class="nav-btn active" id="nav-btn-home" data-target="home-view">홈</button>
+        <button class="nav-btn" id="nav-btn-words" data-target="words-view">단어장</button>
+        <button class="nav-btn" id="nav-btn-wrong" data-target="wrong-notes-view">오답 노트 <span class="badge" id="wrong-count-badge">0</span></button>
+      </nav>
+    </header>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="app-main">
+
+      <!-- ================= 홈 뷰 ================= -->
+      <section id="home-view" class="app-view active">
+        <div class="welcome-box">
+          <h2>중국어 성조, 이제 완벽하게 마스터하세요!</h2>
+          <p>한자, 병음, 그리고 헷갈리기 쉬운 성조까지 3D 플래시 카드와 퀴즈를 통해 재미있게 학습할 수 있는 학업용 스마트 단어장입니다.</p>
+        </div>
+
+        <div class="level-selector-container">
+          <h3>학습 급수 설정</h3>
+          <div class="level-options">
+            <button class="level-btn active" id="level-btn-all" data-level="all">전체 급수</button>
+            <button class="level-btn" id="level-btn-1" data-level="1">HSK 1급</button>
+            <button class="level-btn" id="level-btn-2" data-level="2">HSK 2급</button>
+          </div>
+        </div>
+
+        <div class="menu-grid">
+          <div class="menu-card" id="menu-to-words">
+            <div class="menu-icon">📚</div>
+            <div class="menu-info">
+              <h3>단어장 조회</h3>
+              <p>선택한 HSK 급수의 모든 단어를 리스트 형태로 훑어보며 가볍게 공부합니다.</p>
+            </div>
+          </div>
+          <div class="menu-card" id="menu-to-flashcards">
+            <div class="menu-icon">📇</div>
+            <div class="menu-info">
+              <h3>3D 플래시 카드</h3>
+              <p>카드를 터치해 뒤집으며 한자의 실제 성조, 병음, 발음을 암기합니다.</p>
+            </div>
+          </div>
+          <div class="menu-card" id="menu-to-quiz">
+            <div class="menu-icon">📝</div>
+            <div class="menu-info">
+              <h3>성조 퀴즈</h3>
+              <p>성조가 빠진 단어의 4지선다 보기를 보고 정확한 성조를 맞추는 퀴즈를 풉니다.</p>
+            </div>
+          </div>
+          <div class="menu-card" id="menu-to-wrong">
+            <div class="menu-icon">📓</div>
+            <div class="menu-info">
+              <h3>오답 노트</h3>
+              <p>학습 도중 틀린 단어를 모아서 집중적으로 복습하고 개별 삭제 관리합니다.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 단어장 뷰 ================= -->
+      <section id="words-view" class="app-view">
+        <div class="view-header">
+          <button class="back-btn btn-to-home">← 홈으로</button>
+          <h2 id="words-title" class="view-title">단어장 학습 (전체)</h2>
+        </div>
+        <div class="search-bar-container">
+          <input type="text" id="words-search" placeholder="한자, 병음, 뜻으로 검색해보세요...">
+        </div>
+        <div class="words-grid" id="words-list-container">
+          <!-- JS에서 동적으로 채움 -->
+        </div>
+      </section>
+
+      <!-- ================= 플래시 카드 뷰 ================= -->
+      <section id="flashcards-view" class="app-view">
+        <div class="view-header">
+          <button class="back-btn btn-to-home">← 홈으로</button>
+          <h2 id="flashcards-title" class="view-title">플래시 카드 학습</h2>
+        </div>
+
+        <div class="card-progress-bar">
+          <div class="progress-inner" id="flash-progress-inner"></div>
+        </div>
+        <div class="progress-text" id="flash-progress-text">1 / 40</div>
+
+        <div class="flashcard-scene" id="flashcard-trigger">
+          <div class="flashcard-3d" id="flashcard-element">
+            <div class="card-face card-front">
+              <div class="card-hint">터치하여 성조 및 뜻 확인하기</div>
+              <div class="card-hanzi" id="flash-hanzi">苹果</div>
+            </div>
+            <div class="card-face card-back">
+              <div class="card-back-content">
+                <div class="back-hanzi-small" id="flash-back-hanzi">苹果</div>
+                <div class="back-divider"></div>
+                <div class="back-item">
+                  <span class="label">병음</span>
+                  <span class="value" id="flash-pinyin">píngguǒ</span>
+                  <button class="tts-icon-btn" id="flash-tts-btn" title="발음 듣기">🔊</button>
+                </div>
+                <div class="back-item">
+                  <span class="label">성조</span>
+                  <span class="value tone-digits" id="flash-tones">2성, 3성</span>
+                </div>
+                <div class="back-item">
+                  <span class="label">뜻</span>
+                  <span class="value text-highlight" id="flash-meaning">사과</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="study-actions">
+          <button class="action-btn btn-dont-know" id="btn-flash-dontknow">모르겠어요 ❌</button>
+          <button class="action-btn btn-know" id="btn-flash-know">알아요 ⭕</button>
+        </div>
+        <div class="navigation-actions">
+          <button class="nav-control-btn" id="btn-flash-prev">이전 단어</button>
+          <button class="nav-control-btn" id="btn-flash-next">건너뛰기</button>
+        </div>
+      </section>
+
+      <!-- ================= 성조 퀴즈 뷰 ================= -->
+      <section id="quiz-view" class="app-view">
+        <div class="view-header">
+          <button class="back-btn btn-to-home">← 홈으로</button>
+          <h2 id="quiz-title" class="view-title">성조 퀴즈</h2>
+        </div>
+
+        <div class="quiz-setup" id="quiz-setup-box">
+          <p>퀴즈를 통해 나의 중국어 성조 실력을 검증해보세요.<br>틀린 단어는 오답 노트에 자동으로 담깁니다.</p>
+          <div class="setup-form">
+            <label for="quiz-question-count">출제할 문제 수 선택:</label>
+            <select id="quiz-question-count">
+              <option value="5" selected>5 문제</option>
+              <option value="10">10 문제</option>
+              <option value="15">15 문제</option>
+              <option value="20">20 문제</option>
+            </select>
+            <button class="primary-btn" id="btn-start-quiz">퀴즈 시작하기 🚀</button>
+          </div>
+        </div>
+
+        <div class="quiz-play hidden" id="quiz-play-box">
+          <div class="card-progress-bar">
+            <div class="progress-inner" id="quiz-progress-inner"></div>
+          </div>
+          <div class="quiz-stats">
+            <span class="progress-text" id="quiz-progress-text">문제 1 / 5</span>
+            <span class="score-text" id="quiz-current-score">점수: 0점</span>
+          </div>
+
+          <div class="quiz-question-card">
+            <div class="quiz-char" id="quiz-hanzi">苹果</div>
+            <div class="quiz-meaning-pinyin">
+              <span class="quiz-meaning" id="quiz-meaning">뜻: 사과</span>
+              <span class="quiz-pinyin" id="quiz-pinyin">기본 병음: pingguo</span>
+            </div>
+            <button class="tts-icon-btn" id="quiz-tts-btn" title="발음 듣기">🔊 발음 듣기</button>
+          </div>
+
+          <div class="quiz-choices" id="quiz-choices-container">
+            <!-- 보기가 들어옴 -->
+          </div>
+
+          <div class="quiz-feedback-box hidden" id="quiz-feedback-box">
+            <div class="feedback-status" id="quiz-feedback-status">정답입니다! 🎉</div>
+            <div class="feedback-desc" id="quiz-feedback-desc">실제 발음 병음은 píngguǒ 입니다.</div>
+            <button class="primary-btn" id="btn-quiz-next">다음 문제</button>
+          </div>
+        </div>
+
+        <div class="quiz-result hidden" id="quiz-result-box">
+          <div class="result-emoji" id="quiz-result-emoji">🏆</div>
+          <h2>퀴즈 완료!</h2>
+          <div class="result-stats">
+            <div class="stat-item">
+              <span class="stat-num" id="quiz-final-score">80점</span>
+              <span class="stat-label">최종 점수</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-num" id="quiz-final-count">4 / 5</span>
+              <span class="stat-label">맞춘 개수</span>
+            </div>
+          </div>
+          <p class="result-note">틀린 단어들은 오답 노트에 저장되었습니다. 오답 노트를 열어 복습해보세요!</p>
+          <div class="result-actions">
+            <button class="primary-btn" id="btn-quiz-retry">다시 풀기</button>
+            <button class="secondary-btn" id="btn-quiz-to-wrong">오답 복습하기</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 오답 노트 뷰 ================= -->
+      <section id="wrong-notes-view" class="app-view">
+        <div class="view-header">
+          <button class="back-btn btn-to-home">← 홈으로</button>
+          <h2 class="view-title">오답 노트</h2>
+        </div>
+
+        <div class="wrong-stats-bar">
+          <p>틀렸거나 모르는 단어가 총 <strong id="wrong-count-text">0</strong>개 등록되어 있습니다.</p>
+          <div class="wrong-actions-top">
+            <button class="primary-btn" id="btn-wrong-flashcards">오답 플래시 카드 📇</button>
+            <button class="primary-btn" id="btn-wrong-quiz">오답 성조 퀴즈 📝</button>
+            <button class="danger-btn" id="btn-wrong-clear-all">전체 비우기 🗑️</button>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="wrong-table">
+            <thead>
+              <tr>
+                <th>한자</th>
+                <th>병음</th>
+                <th>성조</th>
+                <th>한국어 뜻</th>
+                <th>발음</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="wrong-words-table-body">
+              <!-- 오답 목록 동적 삽입 -->
+            </tbody>
+          </table>
+          <div class="empty-state" id="wrong-empty-state">
+            <div class="empty-icon">🎉</div>
+            <h3>오답 노트가 완전히 비어 있습니다!</h3>
+            <p>플래시 카드나 퀴즈를 학습하면서 어려운 단어를 추가해보세요.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="app-footer">
+      <p>&copy; 2026 차이니즈 마스터 - 고려대학교 중어중문학과 박예인 SW 프로그래밍 기말 프로젝트</p>
+    </footer>
+  </div>
+
+  <!-- JavaScript 소스코드 내장 -->
+  <script>
+    /* ==========================================================================
+       차이니즈 마스터 (Chinese Master) 전용 JavaScript 소스코드
+       기획: 고려대학교 중어중문학과 박예인
+       기능: SPA 뷰 제어, TTS 발음 재생, 3D 플래시 카드, 성조 퀴즈, 오답노트(localStorage)
+       ========================================================================== */
+
+    // 1. 단어 데이터셋 정의 (HSK 1급 20개, HSK 2급 20개)
+    const HSK_WORDS = [
+      // --- HSK 1급 (20개) ---
+      { id: "HSK1_001", level: "1", hanzi: "苹果", pinyin: "píngguǒ", basePinyin: "pingguo", tones: [2, 3], meaning: "사과" },
+      { id: "HSK1_002", level: "1", hanzi: "爸爸", pinyin: "bàba", basePinyin: "baba", tones: [4, 5], meaning: "아빠" },
+      { id: "HSK1_003", level: "1", hanzi: "妈妈", pinyin: "māma", basePinyin: "mama", tones: [1, 5], meaning: "엄마" },
+      { id: "HSK1_004", level: "1", hanzi: "谢谢", pinyin: "xièxie", basePinyin: "xiexie", tones: [4, 5], meaning: "고맙다" },
+      { id: "HSK1_005", level: "1", hanzi: "不客气", pinyin: "búkèqi", basePinyin: "bukeqi", tones: [2, 4, 5], meaning: "천만에요" },
+      { id: "HSK1_006", level: "1", hanzi: "再见", pinyin: "zàijiàn", basePinyin: "zaijian", tones: [4, 4], meaning: "작별 인사, 또 만나요" },
+      { id: "HSK1_007", level: "1", hanzi: "老师", pinyin: "lǎoshī", basePinyin: "laoshi", tones: [3, 1], meaning: "선생님" },
+      { id: "HSK1_008", level: "1", hanzi: "学生", pinyin: "xuéshēng", basePinyin: "xuesheng", tones: [2, 5], meaning: "학생" },
+      { id: "HSK1_009", level: "1", hanzi: "汉语", pinyin: "hànyǔ", basePinyin: "hanyu", tones: [4, 3], meaning: "중국어" },
+      { id: "HSK1_010", level: "1", hanzi: "医生", pinyin: "yīshēng", basePinyin: "yisheng", tones: [1, 1], meaning: "의사" },
+      { id: "HSK1_011", level: "1", hanzi: "医院", pinyin: "yīyuàn", basePinyin: "yiyuan", tones: [1, 4], meaning: "병원" },
+      { id: "HSK1_012", level: "1", hanzi: "星期", pinyin: "xīngqī", basePinyin: "xingqi", tones: [1, 1], meaning: "요일" },
+      { id: "HSK1_013", level: "1", hanzi: "昨天", pinyin: "zuótiān", basePinyin: "zuotian", tones: [2, 1], meaning: "어제" },
+      { id: "HSK1_014", level: "1", hanzi: "今天", pinyin: "jīntiān", basePinyin: "jintian", tones: [1, 1], meaning: "오늘" },
+      { id: "HSK1_015", level: "1", hanzi: "明天", pinyin: "míngtiān", basePinyin: "mingtian", tones: [2, 1], meaning: "내일" },
+      { id: "HSK1_016", level: "1", hanzi: "谁", pinyin: "shéi", basePinyin: "shei", tones: [2], meaning: "누구" },
+      { id: "HSK1_017", level: "1", hanzi: "多少", pinyin: "duōshao", basePinyin: "duoshao", tones: [1, 5], meaning: "얼마, 몇" },
+      { id: "HSK1_018", level: "1", hanzi: "名字", pinyin: "míngzi", basePinyin: "mingzi", tones: [2, 5], meaning: "이름" },
+      { id: "HSK1_019", level: "1", hanzi: "衣服", pinyin: "yīfu", basePinyin: "yifu", tones: [1, 5], meaning: "옷" },
+      { id: "HSK1_020", level: "1", hanzi: "飞机", pinyin: "fēijī", basePinyin: "feiji", tones: [1, 1], meaning: "비행기" },
+      
+      // --- HSK 2급 (20개) ---
+      { id: "HSK2_001", level: "2", hanzi: "唱歌", pinyin: "chànggē", basePinyin: "changge", tones: [4, 1], meaning: "노래하다" },
+      { id: "HSK2_002", level: "2", hanzi: "跳舞", pinyin: "tiàowǔ", basePinyin: "tiaowu", tones: [4, 3], meaning: "춤추다" },
+      { id: "HSK2_003", level: "2", hanzi: "跑步", pinyin: "pǎobù", basePinyin: "paobu", tones: [3, 4], meaning: "달리다" },
+      { id: "HSK2_004", level: "2", hanzi: "旅游", pinyin: "lǚyóu", basePinyin: "lvyou", tones: [3, 2], meaning: "여행하다" },
+      { id: "HSK2_005", level: "2", hanzi: "运动", pinyin: "yùndòng", basePinyin: "yundong", tones: [4, 4], meaning: "운동하다" },
+      { id: "HSK2_006", level: "2", hanzi: "身体", pinyin: "shēntǐ", basePinyin: "shenti", tones: [1, 3], meaning: "몸, 건강" },
+      { id: "HSK2_007", level: "2", hanzi: "眼睛", pinyin: "yǎnjing", basePinyin: "yanjing", tones: [3, 5], meaning: "눈" },
+      { id: "HSK2_008", level: "2", hanzi: "鸡蛋", pinyin: "jīdàn", basePinyin: "jidan", tones: [1, 4], meaning: "계란" },
+      { id: "HSK2_009", level: "2", hanzi: "牛奶", pinyin: "niúnǎi", basePinyin: "niunai", tones: [2, 3], meaning: "우유" },
+      { id: "HSK2_010", level: "2", hanzi: "咖啡", pinyin: "kāfēi", basePinyin: "kafei", tones: [1, 1], meaning: "커피" },
+      { id: "HSK2_011", level: "2", hanzi: "手机", pinyin: "shǒujī", basePinyin: "shouji", tones: [3, 1], meaning: "휴대폰" },
+      { id: "HSK2_012", level: "2", hanzi: "报纸", pinyin: "bàozhǐ", basePinyin: "baozhi", tones: [4, 3], meaning: "신문" },
+      { id: "HSK2_013", level: "2", hanzi: "准备", pinyin: "zhǔnbèi", basePinyin: "zhunbei", tones: [3, 4], meaning: "준비하다" },
+      { id: "HSK2_014", level: "2", hanzi: "介绍", pinyin: "jièshào", basePinyin: "jieshao", tones: [4, 4], meaning: "소개하다" },
+      { id: "HSK2_015", level: "2", hanzi: "帮助", pinyin: "bāngzhù", basePinyin: "bangzhu", tones: [1, 4], meaning: "돕다" },
+      { id: "HSK2_016", level: "2", hanzi: "便宜", pinyin: "piányi", basePinyin: "pianyi", tones: [2, 5], meaning: "싸다" },
+      { id: "HSK2_017", level: "2", hanzi: "贵", pinyin: "guì", basePinyin: "gui", tones: [4], meaning: "비싸다" },
+      { id: "HSK2_018", level: "2", hanzi: "晴", pinyin: "qíng", basePinyin: "qing", tones: [2], meaning: "맑다" },
+      { id: "HSK2_019", level: "2", hanzi: "阴", pinyin: "yīn", basePinyin: "yin", tones: [1], meaning: "흐리다" },
+      { id: "HSK2_020", level: "2", hanzi: "方便", pinyin: "fāngbiàn", basePinyin: "fangbian", tones: [1, 4], meaning: "편리하다" }
+    ];
+
+    // 2. 애플리케이션 상태 관리 변수
+    let currentLevel = "all"; // HSK 필터: "all", "1", "2"
+    let wrongWords = []; // 오답 노트에 저장된 단어들
+
+    // 모드별 상태 변수
+    let flashcardsState = {
+      wordsList: [],
+      currentIndex: 0,
+      isFlipped: false,
+      isWrongNotesMode: false
+    };
+
+    let quizState = {
+      questionsList: [],
+      currentIndex: 0,
+      score: 0,
+      correctCount: 0,
+      totalQuestions: 5,
+      isAnswered: false,
+      correctChoiceIndex: -1,
+      isWrongNotesMode: false
+    };
+
+    // 3. 브라우저 로딩 시 초기화
+    document.addEventListener("DOMContentLoaded", () => {
+      initWrongWords();
+      initSpeechSynthesis();
+      bindEvents();
+    });
+
+    // 4. 오답 노트 관리 (localStorage)
+    function initWrongWords() {
+      const stored = localStorage.getItem("wrong_words_db");
+      if (stored) {
+        try {
+          wrongWords = JSON.parse(stored);
+        } catch (e) {
+          wrongWords = [];
+        }
+      } else {
+        wrongWords = [];
+      }
+      updateWrongBadge();
+    }
+
+    function saveWrongWords() {
+      localStorage.setItem("wrong_words_db", JSON.stringify(wrongWords));
+      updateWrongBadge();
+    }
+
+    function addWrongWord(word) {
+      if (!wrongWords.some(w => w.id === word.id)) {
+        wrongWords.push(word);
+        saveWrongWords();
+        return true;
+      }
+      return false;
+    }
+
+    function removeWrongWord(wordId) {
+      const index = wrongWords.findIndex(w => w.id === wordId);
+      if (index !== -1) {
+        wrongWords.splice(index, 1);
+        saveWrongWords();
+        return true;
+      }
+      return false;
+    }
+
+    function clearAllWrongWords() {
+      if (confirm("정말로 오답 노트를 완전히 비우시겠습니까?")) {
+        wrongWords = [];
+        saveWrongWords();
+        renderWrongWordsTable();
+      }
+    }
+
+    function updateWrongBadge() {
+      const count = wrongWords.length;
+      document.getElementById("wrong-count-badge").textContent = count;
+      const wrongCountTextEl = document.getElementById("wrong-count-text");
+      if (wrongCountTextEl) wrongCountTextEl.textContent = count;
+    }
+
+    // 5. 음성 합성 (TTS) 헬퍼 함수
+    let speakVoice = null;
+
+    function initSpeechSynthesis() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.onvoiceschanged = () => {
+          const voices = window.speechSynthesis.getVoices();
+          speakVoice = voices.find(voice => voice.lang.includes("zh") || voice.lang.includes("ZH"));
+        };
+      }
+    }
+
+    function speakChinese(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "zh-CN";
+        
+        if (speakVoice) {
+          utterance.voice = speakVoice;
+        } else {
+          const voices = window.speechSynthesis.getVoices();
+          const voice = voices.find(v => v.lang.includes("zh") || v.lang.includes("ZH"));
+          if (voice) utterance.voice = voice;
+        }
+        
+        window.speechSynthesis.speak(utterance);
+      } else {
+        console.warn("TTS 기능이 지원되지 않는 브라우저입니다.");
+      }
+    }
+
+    // 6. SPA 뷰 전환 핸들러
+    function switchView(targetViewId) {
+      document.querySelectorAll(".app-view").forEach(view => {
+        view.classList.remove("active");
+      });
+      const targetView = document.getElementById(targetViewId);
+      if (targetView) {
+        targetView.classList.add("active");
+      }
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.remove("active");
+        if (btn.getAttribute("data-target") === targetViewId) {
+          btn.classList.add("active");
+        }
+      });
+
+      if (targetViewId === "home-view") {
+        document.getElementById("nav-btn-home").classList.add("active");
+      }
+
+      if (targetViewId === "words-view") {
+        renderWordsList();
+      } else if (targetViewId === "wrong-notes-view") {
+        renderWrongWordsTable();
+      }
+    }
+
+    // 7. 이벤트 바인딩
+    function bindEvents() {
+      document.getElementById("btn-logo-home").addEventListener("click", () => switchView("home-view"));
+      document.getElementById("nav-btn-home").addEventListener("click", () => switchView("home-view"));
+      
+      document.getElementById("nav-btn-words").addEventListener("click", () => switchView("words-view"));
+      document.getElementById("nav-btn-wrong").addEventListener("click", () => switchView("wrong-notes-view"));
+
+      document.getElementById("menu-to-words").addEventListener("click", () => switchView("words-view"));
+      document.getElementById("menu-to-flashcards").addEventListener("click", () => startFlashcards(false));
+      document.getElementById("menu-to-quiz").addEventListener("click", () => setupQuizScreen());
+      document.getElementById("menu-to-wrong").addEventListener("click", () => switchView("wrong-notes-view"));
+
+      document.querySelectorAll(".btn-to-home").forEach(btn => {
+        btn.addEventListener("click", () => switchView("home-view"));
+      });
+
+      document.querySelectorAll(".level-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          document.querySelectorAll(".level-btn").forEach(b => b.classList.remove("active"));
+          e.target.classList.add("active");
+          currentLevel = e.target.getAttribute("data-level");
+        });
+      });
+
+      document.getElementById("words-search").addEventListener("input", (e) => {
+        renderWordsList(e.target.value.trim());
+      });
+
+      document.getElementById("flashcard-trigger").addEventListener("click", () => {
+        const card = document.getElementById("flashcard-element");
+        card.classList.toggle("flipped");
+        flashcardsState.isFlipped = card.classList.contains("flipped");
+        
+        if (flashcardsState.isFlipped) {
+          const activeWord = flashcardsState.wordsList[flashcardsState.currentIndex];
+          speakChinese(activeWord.hanzi);
+        }
+      });
+
+      document.getElementById("flash-tts-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        const activeWord = flashcardsState.wordsList[flashcardsState.currentIndex];
+        speakChinese(activeWord.hanzi);
+      });
+
+      document.getElementById("btn-flash-know").addEventListener("click", () => handleFlashcardChoice(true));
+      document.getElementById("btn-flash-dontknow").addEventListener("click", () => handleFlashcardChoice(false));
+
+      document.getElementById("btn-flash-prev").addEventListener("click", () => navigateFlashcard(-1));
+      document.getElementById("btn-flash-next").addEventListener("click", () => navigateFlashcard(1));
+
+      document.getElementById("btn-start-quiz").addEventListener("click", startQuizGame);
+      
+      document.getElementById("quiz-tts-btn").addEventListener("click", () => {
+        const qWord = quizState.questionsList[quizState.currentIndex];
+        speakChinese(qWord.hanzi);
+      });
+
+      document.querySelectorAll(".choice-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          if (quizState.isAnswered) return;
+          const choiceIdx = parseInt(e.target.getAttribute("data-choice")) - 1;
+          submitQuizAnswer(choiceIdx);
+        });
+      });
+
+      document.getElementById("btn-quiz-next").addEventListener("click", loadNextQuizQuestion);
+
+      document.getElementById("btn-quiz-retry").addEventListener("click", startQuizGame);
+      document.getElementById("btn-quiz-to-wrong").addEventListener("click", () => switchView("wrong-notes-view"));
+
+      document.getElementById("btn-wrong-flashcards").addEventListener("click", () => startFlashcards(true));
+      document.getElementById("btn-wrong-quiz").addEventListener("click", startWrongQuizGame);
+      document.getElementById("btn-wrong-clear-all").addEventListener("click", clearAllWrongWords);
+    }
+
+    // 8. 단어장 조회 기능
+    function renderWordsList(query = "") {
+      const container = document.getElementById("words-list-container");
+      container.innerHTML = "";
+      
+      let filtered = HSK_WORDS;
+      if (currentLevel !== "all") {
+        filtered = HSK_WORDS.filter(w => w.level === currentLevel);
+      }
+
+      document.getElementById("words-title").textContent = `단어장 학습 (HSK ${currentLevel === "all" ? "전체" : currentLevel + "급"})`;
+
+      if (query) {
+        const q = query.toLowerCase();
+        filtered = filtered.filter(w => 
+          w.hanzi.includes(q) || 
+          w.basePinyin.toLowerCase().includes(q) || 
+          w.pinyin.toLowerCase().includes(q) || 
+          w.meaning.includes(q)
+        );
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state" style="display:flex; grid-column: 1 / -1;">
+          <div class="empty-icon">🔍</div>
+          <h3>검색 결과가 없습니다.</h3>
+          <p>단어 철자나 한국어 뜻을 다시 한번 확인해보세요.</p>
+        </div>`;
+        return;
+      }
+
+      filtered.forEach(word => {
+        const card = document.createElement("div");
+        card.className = "word-card";
+        
+        card.innerHTML = `
+          <div class="word-card-header">
+            <span class="word-level-badge">HSK ${word.level}급</span>
+            <button class="tts-icon-btn" title="발음 재생">🔊 듣기</button>
+          </div>
+          <div class="word-hanzi">${word.hanzi}</div>
+          <div class="word-pinyin-container">
+            <span class="word-pinyin">${word.pinyin}</span>
+          </div>
+          <div class="word-meaning">${word.meaning}</div>
+        `;
+
+        card.querySelector(".tts-icon-btn").addEventListener("click", () => {
+          speakChinese(word.hanzi);
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    // 9. 3D 플래시 카드 기능
+    function startFlashcards(wrongNotesMode = false) {
+      flashcardsState.isWrongNotesMode = wrongNotesMode;
+      
+      let sourceList = HSK_WORDS;
+      let titleText = `플래시 카드 (HSK ${currentLevel === "all" ? "전체" : currentLevel + "급"})`;
+      
+      if (wrongNotesMode) {
+        sourceList = wrongWords;
+        titleText = "오답 노트 플래시 카드";
+      } else if (currentLevel !== "all") {
+        sourceList = HSK_WORDS.filter(w => w.level === currentLevel);
+      }
+
+      if (sourceList.length === 0) {
+        alert(wrongNotesMode ? "오답 노트가 비어 있어 학습을 시작할 수 없습니다!" : "학습 가능한 단어가 없습니다.");
+        return;
+      }
+
+      flashcardsState.wordsList = [...sourceList].sort(() => Math.random() - 0.5);
+      flashcardsState.currentIndex = 0;
+      
+      document.getElementById("flashcards-title").textContent = titleText;
+      switchView("flashcards-view");
+      loadFlashcard();
+    }
+
+    // 개별 플래시 카드 로드
+    function loadFlashcard() {
+      const state = flashcardsState;
+      const word = state.wordsList[state.currentIndex];
+      
+      const card = document.getElementById("flashcard-element");
+      card.classList.remove("flipped");
+      state.isFlipped = false;
+
+      document.getElementById("flash-hanzi").textContent = word.hanzi;
+      document.getElementById("flash-back-hanzi").textContent = word.hanzi;
+      document.getElementById("flash-pinyin").textContent = word.pinyin;
+      document.getElementById("flash-meaning").textContent = word.meaning;
+      
+      const toneText = word.tones.map(t => t === 5 ? "경성" : `${t}성`).join(", ");
+      document.getElementById("flash-tones").textContent = toneText;
+
+      const total = state.wordsList.length;
+      const current = state.currentIndex + 1;
+      const progressPercent = (current / total) * 100;
+      
+      document.getElementById("flash-progress-inner").style.width = `${progressPercent}%`;
+      document.getElementById("flash-progress-text").textContent = `${current} / ${total}`;
+
+      const btnDontknow = document.getElementById("btn-flash-dontknow");
+      const btnKnow = document.getElementById("btn-flash-know");
+      
+      if (state.isWrongNotesMode) {
+        btnDontknow.textContent = "아직 헷갈려요 ❌";
+        btnKnow.textContent = "다 외웠어요 (삭제) ⭕";
+      } else {
+        btnDontknow.textContent = "모르겠어요 ❌";
+        btnKnow.textContent = "알아요 ⭕";
+      }
+    }
+
+    function handleFlashcardChoice(isKnow) {
+      const state = flashcardsState;
+      const currentWord = state.wordsList[state.currentIndex];
+
+      if (state.isWrongNotesMode) {
+        if (isKnow) {
+          removeWrongWord(currentWord.id);
+        }
+      } else {
+        if (!isKnow) {
+          addWrongWord(currentWord);
+        }
+      }
+
+      navigateFlashcard(1);
+    }
+
+    function navigateFlashcard(direction) {
+      const state = flashcardsState;
+      const total = state.wordsList.length;
+      
+      state.currentIndex += direction;
+      
+      if (state.currentIndex >= total) {
+        alert("학습이 완료되었습니다! 첫 화면으로 이동합니다.");
+        switchView("home-view");
+      } else if (state.currentIndex < 0) {
+        state.currentIndex = 0;
+      } else {
+        loadFlashcard();
+      }
+    }
+
+    // 10. 성조 퀴즈 기능
+    function setupQuizScreen() {
+      switchView("quiz-view");
+      document.getElementById("quiz-setup-box").classList.remove("hidden");
+      document.getElementById("quiz-play-box").classList.add("hidden");
+      document.getElementById("quiz-result-box").classList.add("hidden");
+    }
+
+    function startQuizGame() {
+      quizState.isWrongNotesMode = false;
+      
+      let sourceList = HSK_WORDS;
+      if (currentLevel !== "all") {
+        sourceList = HSK_WORDS.filter(w => w.level === currentLevel);
+      }
+
+      const countSelect = document.getElementById("quiz-question-count");
+      const requestedCount = parseInt(countSelect.value);
+      
+      const finalCount = Math.min(requestedCount, sourceList.length);
+      
+      quizState.totalQuestions = finalCount;
+      quizState.questionsList = [...sourceList].sort(() => Math.random() - 0.5).slice(0, finalCount);
+      
+      initQuizStatsAndPlay();
+    }
+
+    function startWrongQuizGame() {
+      quizState.isWrongNotesMode = true;
+      
+      if (wrongWords.length === 0) {
+        alert("오답 노트가 비어 있어서 퀴즈를 진행할 수 없습니다!");
+        return;
+      }
+
+      const finalCount = Math.min(10, wrongWords.length);
+      quizState.totalQuestions = finalCount;
+      quizState.questionsList = [...wrongWords].sort(() => Math.random() - 0.5).slice(0, finalCount);
+      
+      switchView("quiz-view");
+      initQuizStatsAndPlay();
+    }
+
+    function initQuizStatsAndPlay() {
+      quizState.currentIndex = 0;
+      quizState.score = 0;
+      quizState.correctCount = 0;
+      quizState.isAnswered = false;
+
+      document.getElementById("quiz-setup-box").classList.add("hidden");
+      document.getElementById("quiz-result-box").classList.add("hidden");
+      document.getElementById("quiz-play-box").classList.remove("hidden");
+
+      loadQuizQuestion();
+    }
+
+    function generateQuizChoices(correctTones) {
+      const n = correctTones.length;
+      
+      function formatTones(tonesList) {
+        return tonesList.map(t => t === 5 ? "경성" : `${t}성`).join(", ");
+      }
+
+      const correctStr = formatTones(correctTones);
+      const options = new Set([correctStr]);
+      
+      const maxAttempts = 100;
+      let attempts = 0;
+      
+      while (options.size < 4 && attempts < maxAttempts) {
+        attempts++;
+        const cand = Array.from({ length: n }, () => Math.floor(Math.random() * 5) + 1);
+        options.add(formatTones(cand));
+      }
+      
+      const choicesList = Array.from(options);
+      choicesList.sort(() => Math.random() - 0.5);
+      
+      const correctIndex = choicesList.indexOf(correctStr);
+      return { choicesList, correctIndex };
+    }
+
+    function loadQuizQuestion() {
+      const state = quizState;
+      state.isAnswered = false;
+      
+      const word = state.questionsList[state.currentIndex];
+      
+      document.getElementById("quiz-feedback-box").classList.add("hidden");
+
+      document.getElementById("quiz-hanzi").textContent = word.hanzi;
+      document.getElementById("quiz-meaning").textContent = `뜻: ${word.meaning}`;
+      document.getElementById("quiz-pinyin").textContent = `기본 병음: ${word.basePinyin}`;
+
+      const current = state.currentIndex + 1;
+      const progressPercent = (current / state.totalQuestions) * 100;
+      document.getElementById("quiz-progress-inner").style.width = `${progressPercent}%`;
+      document.getElementById("quiz-progress-text").textContent = `문제 ${current} / ${state.totalQuestions}`;
+      document.getElementById("quiz-current-score").textContent = `점수: ${state.score}점`;
+
+      const { choicesList, correctIndex } = generateQuizChoices(word.tones);
+      state.correctChoiceIndex = correctIndex;
+
+      const choicesContainer = document.getElementById("quiz-choices-container");
+      choicesContainer.innerHTML = "";
+
+      choicesList.forEach((choice, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.setAttribute("data-choice", idx + 1);
+        btn.textContent = `${idx + 1}) ${choice}`;
+        btn.addEventListener("click", () => submitQuizAnswer(idx));
+        choicesContainer.appendChild(btn);
+      });
+      
+      speakChinese(word.hanzi);
+    }
+
+    function submitQuizAnswer(choiceIdx) {
+      const state = quizState;
+      state.isAnswered = true;
+      
+      const word = state.questionsList[state.currentIndex];
+      const buttons = document.querySelectorAll("#quiz-choices-container .choice-btn");
+      
+      buttons.forEach(btn => btn.setAttribute("disabled", "true"));
+
+      const feedbackBox = document.getElementById("quiz-feedback-box");
+      const feedbackStatus = document.getElementById("quiz-feedback-status");
+      const feedbackDesc = document.getElementById("quiz-feedback-desc");
+
+      if (choiceIdx === state.correctChoiceIndex) {
+        buttons[choiceIdx].classList.add("correct");
+        state.correctCount++;
+        const pointsPerQuestion = Math.round(100 / state.totalQuestions);
+        state.score = Math.min(100, state.score + pointsPerQuestion);
+        
+        feedbackStatus.textContent = "정답입니다! 🎉";
+        feedbackStatus.style.color = "#10b981";
+        feedbackDesc.innerHTML = `정확한 병음 표기는 <strong>${word.pinyin}</strong> 입니다.`;
+        
+        if (state.isWrongNotesMode) {
+          removeWrongWord(word.id);
+          feedbackDesc.innerHTML += `<br><span style="color:#a855f7; font-size:12px;">(외운 단어로 판단되어 오답 노틀에서 제외되었습니다.)</span>`;
+        }
+      } else {
+        buttons[choiceIdx].classList.add("incorrect");
+        buttons[state.correctChoiceIndex].classList.add("correct");
+        
+        feedbackStatus.textContent = "틀렸습니다! 😢";
+        feedbackStatus.style.color = "#ef4444";
+        feedbackDesc.innerHTML = `정답은 <strong>${buttons[state.correctChoiceIndex].textContent.substring(3)}</strong> 입니다. (실제 병음: <strong>${word.pinyin}</strong>)`;
+        
+        if (!state.isWrongNotesMode) {
+          addWrongWord(word);
+        }
+      }
+
+      speakChinese(word.hanzi);
+      feedbackBox.classList.remove("hidden");
+    }
+
+    function loadNextQuizQuestion() {
+      const state = quizState;
+      state.currentIndex++;
+      
+      if (state.currentIndex >= state.totalQuestions) {
+        showQuizResult();
+      } else {
+        loadQuizQuestion();
+      }
+    }
+
+    function showQuizResult() {
+      document.getElementById("quiz-play-box").classList.add("hidden");
+      
+      const resultBox = document.getElementById("quiz-result-box");
+      resultBox.classList.remove("hidden");
+
+      const finalScore = quizState.score;
+      document.getElementById("quiz-final-score").textContent = `${finalScore}점`;
+      document.getElementById("quiz-final-count").textContent = `${quizState.correctCount} / ${quizState.totalQuestions}`;
+
+      const emojiEl = document.getElementById("quiz-result-emoji");
+      if (finalScore === 100) {
+        emojiEl.textContent = "👑";
+      } else if (finalScore >= 80) {
+        emojiEl.textContent = "🏆";
+      } else if (finalScore >= 50) {
+        emojiEl.textContent = "⭐";
+      } else {
+        emojiEl.textContent = "📚";
+      }
+    }
+
+    // 11. 오답 노트 관리 및 테이블 렌더링
+    function renderWrongWordsTable() {
+      const tbody = document.getElementById("wrong-words-table-body");
+      const emptyState = document.getElementById("wrong-empty-state");
+      const table = document.querySelector(".wrong-table");
+
+      tbody.innerHTML = "";
+
+      if (wrongWords.length === 0) {
+        emptyState.style.display = "flex";
+        table.style.display = "none";
+        return;
+      }
+
+      emptyState.style.display = "none";
+      table.style.display = "table";
+
+      wrongWords.forEach(word => {
+        const tr = document.createElement("tr");
+        const toneText = word.tones.map(t => t === 5 ? "경성" : `${t}성`).join(", ");
+
+        tr.innerHTML = `
+          <td><span class="hanzi-col">${word.hanzi}</span></td>
+          <td><span class="pinyin-col">${word.pinyin}</span></td>
+          <td><span class="tone-badge">${toneText}</span></td>
+          <td>${word.meaning}</td>
+          <td><button class="tts-icon-btn speak-row-btn">🔊 재생</button></td>
+          <td><button class="delete-btn del-row-btn">삭제</button></td>
+        `;
+
+        tr.querySelector(".speak-row-btn").addEventListener("click", () => {
+          speakChinese(word.hanzi);
+        });
+
+        tr.querySelector(".del-row-btn").addEventListener("click", () => {
+          if (confirm(`[${word.hanzi}] 단어를 오답 노트에서 삭제하시겠습니까?`)) {
+            removeWrongWord(word.id);
+            renderWrongWordsTable();
+          }
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+  </script>
+</body>
+</html>
